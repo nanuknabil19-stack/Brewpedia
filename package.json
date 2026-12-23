@@ -1,16 +1,1 @@
-{
-"name": "brewpedia-app",
-"version": "1.0.0",
-"description": "Backend Node.js Express + SQLite untuk fitur autentikasi dan simpan racikan favorit Brewpedia",
-"main": "server.js",
-"scripts": {
-"start": "node server.js"
-},
-"dependencies": {
-"bcryptjs": "^2.4.3",
-"dotenv": "^16.4.5",
-"express": "^4.21.1",
-"jsonwebtoken": "^9.0.2",
-"sqlite3": "^5.1.7"
-}
-}
+{"name":"brewpedia-app","version":"1.0.0","description":"Backend Node.js Express + SQLite untuk fitur autentikasi dan simpan racikan favorit Brewpedia","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"bcryptjs":"^2.4.3","dotenv":"^16.4.5","express":"^4.21.1","jsonwebtoken":"^9.0.2","pg":"^8.23.1","sqlite3":"^5.1.7"}}

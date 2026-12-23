@@ -3,7 +3,6 @@ require('dotenv').config();
 
 const path = require('path');
 const express = require('express');
-const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -11,27 +10,64 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_key';
 
-// Middleware agar Express bisa membaca data JSON dari request frontend
-app.use(express.json());
+// Deteksi otomatis: pakai PostgreSQL jika DATABASE_URL ada (di Railway), selain itu SQLite (lokal)
+const usePostgres = !!process.env.DATABASE_URL;
+let pgPool = null;
+let sqliteDb = null;
 
-// Menyajikan file frontend statis dari folder public/ (termasuk public/index.html)
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// --- INISIALISASI DATABASE SQLITE ---
-const dbPath = path.join(__dirname, 'brewpedia.db');
-const db = new sqlite3.Database(dbPath, (err) => {
-  if (err) {
-    console.error('Gagal terhubung ke SQLite:', err.message);
-  } else {
-    console.log('Terhubung ke database SQLite di:', dbPath);
-    initializeTables();
-  }
-});
+// --- INISIALISASI DATABASE ---
+if (usePostgres) {
+  const { Pool } = require('pg');
+  pgPool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false }
+  });
+  console.log('Terhubung ke database PostgreSQL (Cloud/Railway)');
+  initializeTables().catch((err) => console.error('Gagal membuat tabel PostgreSQL:', err));
+} else {
+  const sqlite3 = require('sqlite3').verbose();
+  const dbPath = path.join(__dirname, 'brewpedia.db');
+  sqliteDb = new sqlite3.Database(dbPath, (err) => {
+    if (err) {
+      console.error('Gagal terhubung ke SQLite:', err.message);
+    } else {
+      console.log('Terhubung ke database SQLite (Lokal) di:', dbPath);
+      initializeTables().catch((err) => console.error('Gagal membuat tabel SQLite:', err));
+    }
+  });
+}
 
-// Membuat tabel users dan favorite_brews jika belum ada
-function initializeTables() {
-  db.serialize(() => {
-    db.run(`
+async function initializeTables() {
+  if (usePostgres) {
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS favorite_brews (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        recipe_id TEXT,
+        coffee_grams INTEGER NOT NULL,
+        water_ml INTEGER NOT NULL,
+        milk_ml INTEGER DEFAULT 0,
+        milk_label TEXT DEFAULT 'Susu',
+        notes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    console.log('Tabel PostgreSQL (users & favorite_brews) siap digunakan.');
+  } else {
+    await dbRun(`
       CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
@@ -40,8 +76,7 @@ function initializeTables() {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `);
-
-    db.run(`
+    await dbRun(`
       CREATE TABLE IF NOT EXISTS favorite_brews (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
@@ -56,41 +91,58 @@ function initializeTables() {
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )
     `);
-  });
+  }
 }
 
-// Helper untuk membungkus query SQLite berbasis Promise agar kode mudah dibaca
-function dbRun(sql, params = []) {
+// Helper universal untuk menjalankan query di PostgreSQL ($1, $2) atau SQLite (?, ?)
+function toPgParams(sql) {
+  let index = 0;
+  return sql.replace(/\?/g, () => `$${++index}`);
+}
+
+async function dbGet(sql, params = []) {
+  if (usePostgres) {
+    const result = await pgPool.query(toPgParams(sql), params);
+    return result.rows[0] || null;
+  }
   return new Promise((resolve, reject) => {
-    db.run(sql, params, function (err) {
+    sqliteDb.get(sql, params, (err, row) => {
       if (err) reject(err);
-      else resolve({ id: this.lastID, changes: this.changes });
+      else resolve(row || null);
     });
   });
 }
 
-function dbGet(sql, params = []) {
+async function dbAll(sql, params = []) {
+  if (usePostgres) {
+    const result = await pgPool.query(toPgParams(sql), params);
+    return result.rows;
+  }
   return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-      if (err) reject(err);
-      else resolve(row);
-    });
-  });
-}
-
-function dbAll(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.all(sql, params, (err, rows) => {
+    sqliteDb.all(sql, params, (err, rows) => {
       if (err) reject(err);
       else resolve(rows);
     });
   });
 }
 
-// Middleware verifikasi token JWT untuk rute yang membutuhkan login
+async function dbRun(sql, params = []) {
+  if (usePostgres) {
+    const result = await pgPool.query(toPgParams(sql), params);
+    return { id: result.rows[0]?.id || null, changes: result.rowCount };
+  }
+  return new Promise((resolve, reject) => {
+    sqliteDb.run(sql, params, function (err) {
+      if (err) reject(err);
+      else resolve({ id: this.lastID, changes: this.changes });
+    });
+  });
+}
+
+// Middleware verifikasi token JWT
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Format: Bearer <token>
+  const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
     return res.status(401).json({ message: 'Silakan login terlebih dahulu.' });
@@ -105,9 +157,8 @@ function authenticateToken(req, res, next) {
   });
 }
 
-// --- ENDPOINT AUTENTIKASI (REGISTER & LOGIN) ---
+// --- ENDPOINT AUTENTIKASI ---
 
-// 1. Register akun baru
 app.post('/api/register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -125,12 +176,23 @@ app.post('/api/register', async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const inserted = await dbRun(
-      'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
-      [displayName, normalizedEmail, passwordHash]
-    );
+    let userId;
 
-    const userPayload = { id: inserted.id, name: displayName, email: normalizedEmail };
+    if (usePostgres) {
+      const inserted = await dbGet(
+        'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?) RETURNING id',
+        [displayName, normalizedEmail, passwordHash]
+      );
+      userId = inserted.id;
+    } else {
+      const inserted = await dbRun(
+        'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
+        [displayName, normalizedEmail, passwordHash]
+      );
+      userId = inserted.id;
+    }
+
+    const userPayload = { id: userId, name: displayName, email: normalizedEmail };
     const token = jwt.sign(userPayload, JWT_SECRET, { expiresIn: '7d' });
 
     return res.status(201).json({
@@ -144,7 +206,6 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-// 2. Login akun yang sudah ada
 app.post('/api/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -179,9 +240,8 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-// --- ENDPOINT RACIKAN FAVORIT (TERPROTEKSI LOGIN) ---
+// --- ENDPOINT RACIKAN FAVORIT ---
 
-// 3. Ambil semua racikan favorit milik user yang sedang login
 app.get('/api/favorites', authenticateToken, async (req, res) => {
   try {
     const rows = await dbAll(
@@ -198,7 +258,6 @@ app.get('/api/favorites', authenticateToken, async (req, res) => {
   }
 });
 
-// 4. Simpan racikan favorit baru ke SQLite
 app.post('/api/favorites', authenticateToken, async (req, res) => {
   try {
     const { title, recipeId, coffeeGrams, waterMl, milkMl, milkLabel, notes } = req.body;
@@ -207,27 +266,39 @@ app.post('/api/favorites', authenticateToken, async (req, res) => {
       return res.status(400).json({ message: 'Nama racikan dan takaran kopi/air wajib diisi.' });
     }
 
-    const inserted = await dbRun(
-      `INSERT INTO favorite_brews
-        (user_id, title, recipe_id, coffee_grams, water_ml, milk_ml, milk_label, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        req.user.id,
-        title.trim(),
-        recipeId || null,
-        Number(coffeeGrams),
-        Number(waterMl),
-        Number(milkMl || 0),
-        milkLabel || 'Susu',
-        (notes || '').trim()
-      ]
-    );
+    const params = [
+      req.user.id,
+      title.trim(),
+      recipeId || null,
+      Number(coffeeGrams),
+      Number(waterMl),
+      Number(milkMl || 0),
+      milkLabel || 'Susu',
+      (notes || '').trim()
+    ];
 
-    const createdItem = await dbGet(
-      `SELECT id, title, recipe_id, coffee_grams, water_ml, milk_ml, milk_label, notes, created_at
-       FROM favorite_brews WHERE id = ?`,
-      [inserted.id]
-    );
+    let createdItem;
+    if (usePostgres) {
+      createdItem = await dbGet(
+        `INSERT INTO favorite_brews
+          (user_id, title, recipe_id, coffee_grams, water_ml, milk_ml, milk_label, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         RETURNING id, title, recipe_id, coffee_grams, water_ml, milk_ml, milk_label, notes, created_at`,
+        params
+      );
+    } else {
+      const inserted = await dbRun(
+        `INSERT INTO favorite_brews
+          (user_id, title, recipe_id, coffee_grams, water_ml, milk_ml, milk_label, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        params
+      );
+      createdItem = await dbGet(
+        `SELECT id, title, recipe_id, coffee_grams, water_ml, milk_ml, milk_label, notes, created_at
+         FROM favorite_brews WHERE id = ?`,
+        [inserted.id]
+      );
+    }
 
     return res.status(201).json({
       message: 'Racikan berhasil disimpan ke favorit!',
@@ -239,7 +310,6 @@ app.post('/api/favorites', authenticateToken, async (req, res) => {
   }
 });
 
-// 5. Hapus racikan favorit berdasarkan ID milik user tersebut
 app.delete('/api/favorites/:id', authenticateToken, async (req, res) => {
   try {
     const favId = Number(req.params.id);
@@ -259,7 +329,6 @@ app.delete('/api/favorites/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Menjalankan server Express
 app.listen(PORT, () => {
   console.log(`Server Brewpedia berjalan di http://localhost:${PORT}`);
 });
