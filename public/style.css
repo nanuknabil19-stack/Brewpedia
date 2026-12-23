@@ -1,0 +1,90 @@
+body {
+            background-color: #FBF8F3;
+            color: #2C1E16;
+            overflow-x: hidden;
+        }
+        .tab-active {
+            background-color: #2C1E16;
+            color: #FBF8F3;
+        }
+        .pill-active {
+            background-color: #C87D4B;
+            color: #FFFFFF;
+            border-color: #C87D4B;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .coffee-term {
+            border-bottom: 1.5px dashed #C87D4B;
+            color: #FCD34D;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.15s ease;
+        }
+        .coffee-term:hover {
+            color: #FFFFFF;
+            border-bottom-color: #FFFFFF;
+        }
+
+
+/* Pairing Lab - Kartu Pilihan */
+.pairing-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 14px;
+    min-height: 112px;
+    text-align: left;
+    background: #FFFFFF;
+    border: 1px solid rgba(44, 30, 22, 0.15);
+    border-radius: 14px;
+    color: #2C1E16;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.pairing-choice strong {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pairing-choice small {
+    font-size: 10px;
+    line-height: 1.5;
+    color: rgba(44, 30, 22, 0.65);
+}
+
+.pairing-choice:hover {
+    border-color: #C87D4B;
+    background: #FBF8F3;
+    transform: translateY(-2px);
+}
+
+.pairing-choice-active {
+    border: 2px solid #C87D4B;
+    background: #F3ECE1;
+    box-shadow: 0 3px 10px rgba(200, 125, 75, 0.12);
+}
+
+.pairing-choice-active strong {
+    color: #A86234;
+}
+
+.pairing-choice:focus-visible {
+    outline: 3px solid rgba(200, 125, 75, 0.35);
+    outline-offset: 2px;
+}

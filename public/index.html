@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brewpedia — Panduan Belajar & Menyeduh Kopi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Fraunces -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        espresso: '#2C1E16',
+                        roast: '#3E2B20',
+                        latte: '#FBF8F3',
+                        crema: '#F3ECE1',
+                        caramel: '#C87D4B',
+                        caramelDark: '#A86234',
+                        sage: '#5E7A65',
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Fraunces"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+        <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-caramel selection:text-white">
+
+    <!-- ==================== HEADER & NAVIGATION ==================== -->
+    <header class="sticky top-0 z-40 bg-latte/95 backdrop-blur-md border-b border-espresso/10 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                
+                <!-- Brand & Utility Buttons Mobile -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('alat')">
+                        <div class="w-10 h-10 rounded-xl bg-espresso flex items-center justify-center text-crema shadow-md">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 8h1a4 4 0 1 1 0 8h-1" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M6 2v2M10 2v2M14 2v2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="font-serif font-bold text-xl tracking-tight text-espresso leading-none">Brewpedia</h1>
+                            <p class="text-[11px] font-medium text-espresso/60 mt-0.5">Panduan Belajar & Menyeduh Kopi</p>
+                        </div>
+                    </div>
+
+                    <!-- Kamus Kopi & Akun Button (Mobile) -->
+                    <div class="flex items-center gap-1.5 md:hidden">
+                        <button onclick="openModal('glossaryModal')" class="px-2.5 py-2 rounded-xl bg-crema hover:bg-espresso/10 text-espresso text-xs font-semibold flex items-center gap-1 transition" title="Kamus Kopi">
+                            <span>📖</span> Kamus
+                        </button>
+                        <div id="mobileAuthContainer"></div>
+                    </div>
+                </div>
+
+                <!-- Global Search Bar -->
+                <div class="relative flex-1 max-w-md">
+                    <span class="absolute inset-y-0 left-3.5 flex items-center text-espresso/40 pointer-events-none">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </span>
+                    <input 
+                        type="text" 
+                        id="globalSearchInput" 
+                        oninput="handleGlobalSearch(this.value)"
+                        placeholder="Cari alat, biji kopi, atau resep (misal: V60, Oat, Latte)..." 
+                        class="w-full pl-10 pr-9 py-2.5 bg-crema/80 border border-espresso/15 rounded-xl text-sm text-espresso placeholder:text-espresso/45 focus:outline-none focus:ring-2 focus:ring-caramel focus:bg-white transition"
+                    >
+                    <button id="clearSearchBtn" onclick="clearGlobalSearch()" class="hidden absolute inset-y-0 right-3 flex items-center text-espresso/50 hover:text-espresso">
+                        ✕
+                    </button>
+                </div>
+
+                <!-- Kamus Kopi & Akun Button (Desktop) -->
+                <div class="hidden md:flex items-center gap-2">
+                    <button onclick="openModal('glossaryModal')" class="px-3.5 py-2.5 rounded-xl bg-crema hover:bg-espresso/10 text-espresso text-xs font-semibold flex items-center gap-1.5 transition border border-espresso/10">
+                        <span>📖</span> Kamus Kopi
+                    </button>
+                    <div id="desktopAuthContainer"></div>
+                </div>
+            </div>
+
+            <!-- Main Navigation Tabs -->
+            <nav class="flex items-center gap-2 mt-3 pt-2 border-t border-espresso/5 overflow-x-auto no-scrollbar">
+                <button onclick="switchTab('alat')" id="tab-alat" class="tab-active flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center justify-center gap-2">
+                    <span>⚙️</span> 1. Alat Seduh
+                </button>
+                <button onclick="switchTab('bahan')" id="tab-bahan" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-espresso/75 hover:bg-crema whitespace-nowrap transition flex items-center justify-center gap-2">
+                    <span>🫘</span> 2. Bahan & Karakter Rasa
+                </button>
+                <button onclick="switchTab('resep')" id="tab-resep" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-espresso/75 hover:bg-crema whitespace-nowrap transition flex items-center justify-center gap-2">
+                    <span>☕</span> 3. Resep & Panduan Seduh
+                </button>
+                <button onclick="switchTab('favorit')" id="tab-favorit" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-espresso/75 hover:bg-crema whitespace-nowrap transition flex items-center justify-center gap-2">
+                    <span>❤️</span> Racikan Favorit Saya
+                    <span id="favCountBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-caramel text-white font-bold">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- GLOBAL SEARCH RESULTS OVERLAY SECTION -->
+        <section id="globalSearchSection" class="hidden fade-in mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="font-serif text-xl sm:text-2xl font-bold text-espresso">Hasil Pencarian Global</h2>
+                    <p id="searchResultCount" class="text-sm text-espresso/65">Menampilkan hasil...</p>
+                </div>
+                <button onclick="clearGlobalSearch()" class="px-3 py-1.5 rounded-lg bg-crema text-xs font-semibold text-espresso hover:bg-espresso/10">
+                    Tutup Pencarian
+                </button>
+            </div>
+            <div id="globalSearchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ==================== TAB 1: ALAT SEDUH ==================== -->
+        <section id="section-alat" class="fade-in">
+            <div class="bg-espresso text-crema rounded-2xl p-6 sm:p-7 mb-6 relative overflow-hidden shadow-md">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-caramel/20 text-caramel text-xs font-semibold mb-2">Langkah 1: Kenali Senjatamu</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-tight mb-2">Peralatan Kopi & Cara Pengoperasiannya</h2>
+                    <p class="text-sm text-crema/80 leading-relaxed">Tidak perlu langsung beli mesin mahal. Pahami fungsi dasar tiap alat seduh manual hingga pendukung akurasi agar hasil seduhanmu konsisten.</p>
+                </div>
+                <svg class="hidden sm:block absolute right-6 -bottom-6 w-44 h-44 text-crema/5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-6" id="gearFilters">
+                <button onclick="filterGear('Semua')" class="pill-active px-4 py-2 rounded-full border border-espresso/15 text-xs font-semibold whitespace-nowrap transition">Semua Alat</button>
+                <button onclick="filterGear('Manual Brew')" class="px-4 py-2 rounded-full border border-espresso/15 bg-white text-espresso/80 hover:bg-crema text-xs font-semibold whitespace-nowrap transition">Manual Brew</button>
+                <button onclick="filterGear('Espresso & Moka')" class="px-4 py-2 rounded-full border border-espresso/15 bg-white text-espresso/80 hover:bg-crema text-xs font-semibold whitespace-nowrap transition">Espresso & Moka</button>
+                <button onclick="filterGear('Grinder & Aksesoris')" class="px-4 py-2 rounded-full border border-espresso/15 bg-white text-espresso/80 hover:bg-crema text-xs font-semibold whitespace-nowrap transition">Grinder & Aksesoris</button>
+            </div>
+
+            <div id="gearGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- ==================== TAB 2: BAHAN & KARAKTER RASA ==================== -->
+        <section id="section-bahan" class="hidden fade-in">
+            <div class="bg-roast text-crema rounded-2xl p-6 sm:p-7 mb-6 relative overflow-hidden shadow-md">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-caramel/25 text-caramel text-xs font-semibold mb-2">Langkah 2: Flavor & Pairing Explorer</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-tight mb-2">Eksplorasi Biji Kopi, Susu & Karakter Rasa</h2>
+                    <p class="text-sm text-crema/80 leading-relaxed">Bingung memilih biji kopi atau jenis susu? Cek profil aroma, tingkat keasaman, hingga rekomendasi kombinasi terbaiknya di sini.</p>
+                </div>
+            </div>
+
+            <div class="bg-white border border-espresso/10 rounded-2xl p-4 mb-6 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-espresso/50 mb-2">Kategori Bahan</label>
+                        <div class="flex flex-wrap gap-2" id="ingredientTypeFilters">
+                            <button onclick="filterIngredients('Semua', currentFlavorFilter)" class="pill-active px-3.5 py-1.5 rounded-xl border border-espresso/15 text-xs font-semibold transition">Semua Bahan</button>
+                            <button onclick="filterIngredients('Biji Kopi', currentFlavorFilter)" class="px-3.5 py-1.5 rounded-xl border border-espresso/15 bg-latte text-espresso/80 hover:bg-crema text-xs font-semibold transition">🫘 Biji Kopi</button>
+                            <button onclick="filterIngredients('Susu', currentFlavorFilter)" class="px-3.5 py-1.5 rounded-xl border border-espresso/15 bg-latte text-espresso/80 hover:bg-crema text-xs font-semibold transition">🥛 Susu & Alternatif</button>
+                            <button onclick="filterIngredients('Pemanis', currentFlavorFilter)" class="px-3.5 py-1.5 rounded-xl border border-espresso/15 bg-latte text-espresso/80 hover:bg-crema text-xs font-semibold transition">🍯 Pemanis & Sirup</button>
+                        </div>
+                    </div>
+
+                    <div id="flavorMatcherBox">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-caramel mb-2">✨ Flavor Matcher (Cari Profil Rasa)</label>
+                        <div class="flex flex-wrap gap-2" id="flavorFilters">
+                            <button onclick="filterIngredients(currentIngType, 'Semua')" class="pill-active px-3 py-1.5 rounded-xl border border-espresso/15 text-xs font-semibold transition">Semua Rasa</button>
+                            <button onclick="filterIngredients(currentIngType, 'Fruity')" class="px-3 py-1.5 rounded-xl border border-espresso/15 bg-latte text-espresso/80 hover:bg-crema text-xs font-semibold transition">🍊 Fruity & Segar</button>
+                            <button onclick="filterIngredients(currentIngType, 'Nutty')" class="px-3 py-1.5 rounded-xl border border-espresso/15 bg-latte text-espresso/80 hover:bg-crema text-xs font-semibold transition">🍫 Nutty & Cokelat</button>
+                            <button onclick="filterIngredients(currentIngType, 'Bold')" class="px-3.5 py-1.5 rounded-xl border border-espresso/15 bg-latte text-espresso/80 hover:bg-crema text-xs font-semibold transition">🔥 Bold & Pahit</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-espresso/10 bg-crema/50 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">🧪</span>
+                        <div>
+                            <h4 class="text-xs font-bold text-espresso">Pairing Lab (Simulasi Racikan Rasa)</h4>
+                            <p class="text-[11px] text-espresso/70">Pilih kombinasi biji kopi + susu untuk memprediksi profil rasa akhirnya sebelum menyeduh.</p>
+                        </div>
+                    </div>
+                    <button onclick="openModal('pairingModal')" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-espresso text-crema text-xs font-semibold hover:bg-roast transition shadow-sm">
+                        Buka Pairing Lab →
+                    </button>
+                </div>
+            </div>
+
+            <div id="ingredientsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- ==================== TAB 3: RESEP & PANDUAN SEDUH ==================== -->
+        <section id="section-resep" class="hidden fade-in">
+            <div id="recipeListView">
+                <div class="bg-gradient-to-r from-espresso to-roast text-crema rounded-2xl p-6 sm:p-7 mb-6 shadow-md">
+                    <span class="inline-block px-3 py-1 rounded-full bg-caramel/25 text-caramel text-xs font-semibold mb-2">Langkah 3: Praktik Menyeduh</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-tight mb-2">Resep Kopi & Panduan Step-by-Step</h2>
+                    <p class="text-sm text-crema/80 max-w-2xl leading-relaxed">Pilih menu kopi favoritmu. Dilengkapi <strong>Kalkulator Rasio</strong> otomatis, <strong>Preparation Checklist</strong>, serta <strong>Visual Guide & Brew Timer</strong> di setiap langkah.</p>
+                </div>
+
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-6" id="recipeFilters">
+                    <button onclick="filterRecipes('Semua')" class="pill-active px-4 py-2 rounded-full border border-espresso/15 text-xs font-semibold whitespace-nowrap transition">Semua Menu</button>
+                    <button onclick="filterRecipes('Black Coffee')" class="px-4 py-2 rounded-full border border-espresso/15 bg-white text-espresso/80 hover:bg-crema text-xs font-semibold whitespace-nowrap transition">Black Coffee (Hitam)</button>
+                    <button onclick="filterRecipes('Milk Based')" class="px-4 py-2 rounded-full border border-espresso/15 bg-white text-espresso/80 hover:bg-crema text-xs font-semibold whitespace-nowrap transition">Milk Based (Kopi Susu)</button>
+                </div>
+
+                <div id="recipesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+
+            <div id="recipeDetailView" class="hidden fade-in">
+                <button onclick="closeRecipeDetail()" class="mb-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-espresso/15 text-xs font-semibold text-espresso hover:bg-crema transition">
+                    ← Kembali ke Daftar Resep
+                </button>
+
+                <div id="recipeWorkspaceContent"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: RACIKAN FAVORIT SAYA ==================== -->
+        <section id="section-favorit" class="hidden fade-in">
+            <div class="bg-gradient-to-r from-espresso to-roast text-crema rounded-2xl p-6 sm:p-7 mb-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-caramel/25 text-caramel text-xs font-semibold mb-2">Catatan Seduh Pribadi</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-tight mb-1">Racikan Favorit Saya</h2>
+                    <p class="text-sm text-crema/80 max-w-xl leading-relaxed">Simpan kombinasi takaran kopi, air, dan susu favoritmu agar mudah diseduh ulang kapan saja.</p>
+                </div>
+                <div id="favHeaderUserBadge" class="shrink-0"></div>
+            </div>
+
+            <div id="favoritesContainer"></div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-espresso text-crema/70 py-6 mt-12 border-t border-espresso/10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="font-serif font-bold text-base text-crema">Brewpedia</span>
+                <span>•</span>
+                <span>Panduan Belajar & Menyeduh Kopi</span>
+            </div>
+            <p>Mulai dari kenal alat, eksplorasi bahan, hingga menyeduh cangkir pertamamu.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALS & POPUPS ==================== -->
+
+    <!-- 1. Tool Detail Modal -->
+    <div id="toolModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-latte rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-espresso/15 fade-in">
+            <div id="toolModalContent" class="p-6"></div>
+        </div>
+    </div>
+
+    <!-- 2. Coffee Glossary Modal -->
+    <div id="glossaryModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-latte rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-espresso/15 fade-in">
+            <div class="p-5 border-b border-espresso/10 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">📖</span>
+                    <div>
+                        <h3 class="font-serif text-xl font-bold text-espresso leading-none">Kamus Kopi A–Z</h3>
+                        <p class="text-[11px] text-espresso/60 mt-1">Glosarium istilah perkopian untuk pemula</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('glossaryModal')" class="w-8 h-8 rounded-full bg-crema flex items-center justify-center text-espresso hover:bg-espresso/10">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3" id="glossaryList"></div>
+        </div>
+    </div>
+
+    <!-- 3. Inline Tooltip Popover -->
+    <div id="inlineTooltipPopover" class="hidden fixed z-50 max-w-xs bg-white text-espresso rounded-xl p-3.5 shadow-xl border border-caramel/40 fade-in">
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="tooltipTermTitle" class="font-serif font-bold text-sm text-caramelDark">Istilah</span>
+            <button onclick="hideInlineTooltip()" class="text-xs text-espresso/40 hover:text-espresso">✕</button>
+        </div>
+        <p id="tooltipTermDef" class="text-xs text-espresso/85 leading-relaxed">Penjelasan...</p>
+    </div>
+
+    <!-- 4. Flavor Pairing Lab Modal -->
+<div id="pairingModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-latte rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-espresso/15 fade-in">
+
+        <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">🧪</span>
+                <h3 class="font-serif text-xl font-bold text-espresso">
+                    Pairing Lab — Simulasi Rasa
+                </h3>
+            </div>
+            <button onclick="closeModal('pairingModal')"
+                class="w-8 h-8 rounded-full bg-crema flex items-center justify-center text-espresso hover:bg-espresso/10">
+                ✕
+            </button>
+        </div>
+
+        <!-- Select tetap dipertahankan agar JavaScript lama tetap berfungsi -->
+        <select id="pairBeanSelect" class="hidden">
+            <option value="fruity">Arabika Fruity / Light-Medium (misal: Ethiopia / Gayo Wine)</option>
+            <option value="nutty">Arabika Nutty & Chocolate (misal: Aceh Gayo / Java Preanger)</option>
+            <option value="bold">Robusta / House Blend Bold (misal: Robusta Temanggung)</option>
+        </select>
+
+        <select id="pairMilkSelect" class="hidden">
+            <option value="none">Tanpa Susu (Air Panas / Es Batu)</option>
+            <option value="fresh">Fresh Milk Full Cream</option>
+            <option value="oat">Oat Milk (Susu Gandum)</option>
+            <option value="aren">Fresh Milk + Gula Aren</option>
+        </select>
+
+        <!-- Pilihan biji kopi -->
+        <div class="mb-5">
+            <label class="block text-xs font-bold text-espresso mb-2">
+                1. Pilih Karakter Biji Kopi
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button type="button"
+                    onclick="setPairingChoice('pairBeanSelect','fruity','bean')"
+                    data-pairing-group="bean" data-value="fruity"
+                    aria-pressed="true" class="pairing-choice pairing-choice-active">
+                    <span class="text-2xl">🍊</span>
+                    <strong>Fruity</strong>
+                    <small>Segar, floral, dan sedikit asam</small>
+                </button>
+
+                <button type="button"
+                    onclick="setPairingChoice('pairBeanSelect','nutty','bean')"
+                    data-pairing-group="bean" data-value="nutty"
+                    aria-pressed="false" class="pairing-choice">
+                    <span class="text-2xl">🍫</span>
+                    <strong>Nutty</strong>
+                    <small>Kacang dan cokelat</small>
+                </button>
+
+                <button type="button"
+                    onclick="setPairingChoice('pairBeanSelect','bold','bean')"
+                    data-pairing-group="bean" data-value="bold"
+                    aria-pressed="false" class="pairing-choice">
+                    <span class="text-2xl">🔥</span>
+                    <strong>Bold</strong>
+                    <small>Pekat, kuat, dan pahit</small>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pilihan susu -->
+        <div class="mb-5">
+            <label class="block text-xs font-bold text-espresso mb-2">
+                2. Pilih Campuran Susu / Cairan
+            </label>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button"
+                    onclick="setPairingChoice('pairMilkSelect','none','milk')"
+                    data-pairing-group="milk" data-value="none"
+                    aria-pressed="true" class="pairing-choice pairing-choice-active">
+                    <span class="text-2xl">💧</span>
+                    <strong>Tanpa Susu</strong>
+                    <small>Air panas atau es batu</small>
+                </button>
+
+                <button type="button"
+                    onclick="setPairingChoice('pairMilkSelect','fresh','milk')"
+                    data-pairing-group="milk" data-value="fresh"
+                    aria-pressed="false" class="pairing-choice">
+                    <span class="text-2xl">🥛</span>
+                    <strong>Full Cream</strong>
+                    <small>Tekstur creamy dan lembut</small>
+                </button>
+
+                <button type="button"
+                    onclick="setPairingChoice('pairMilkSelect','oat','milk')"
+                    data-pairing-group="milk" data-value="oat"
+                    aria-pressed="false" class="pairing-choice">
+                    <span class="text-2xl">🌾</span>
+                    <strong>Oat Milk</strong>
+                    <small>Alternatif susu nabati</small>
+                </button>
+
+                <button type="button"
+                    onclick="setPairingChoice('pairMilkSelect','aren','milk')"
+                    data-pairing-group="milk" data-value="aren"
+                    aria-pressed="false" class="pairing-choice">
+                    <span class="text-2xl">🍯</span>
+                    <strong>Gula Aren</strong>
+                    <small>Manis legit dan creamy</small>
+                </button>
+            </div>
+        </div>
+
+        <!-- Hasil rekomendasi -->
+        <div id="pairingResultBox"
+            class="bg-crema rounded-xl p-4 border border-espresso/10 mb-4">
+        </div>
+
+        <button onclick="triggerSaveFromPairing()"
+            class="w-full py-3 px-4 rounded-xl bg-caramel hover:bg-caramelDark text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm">
+            ❤️ Simpan Racikan Favorit Ini
+        </button>
+
+    </div>
+</div>
+
+    <!-- 5. Save Brew Notes Modal -->
+    <div id="saveBrewModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-latte rounded-2xl max-w-md w-full p-6 shadow-2xl border border-espresso/15 fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">❤️</span>
+                    <h3 class="font-serif text-xl font-bold text-espresso">Simpan Racikan Favorit</h3>
+                </div>
+                <button onclick="closeModal('saveBrewModal')" class="w-8 h-8 rounded-full bg-crema flex items-center justify-center text-espresso hover:bg-espresso/10">✕</button>
+            </div>
+            <p class="text-xs text-espresso/70 mb-4">Beri nama racikan dan catatan kecil (misal: suhu air atau jenis biji yang dipakai).</p>
+
+            <form onsubmit="confirmSaveFavorite(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-espresso mb-1">Nama Racikan</label>
+                    <input type="text" id="favTitleInput" required class="w-full p-2.5 rounded-xl bg-white border border-espresso/15 text-xs font-semibold text-espresso focus:outline-none focus:ring-2 focus:ring-caramel">
+                </div>
+                <div id="favSummaryPreview" class="bg-crema/80 p-3 rounded-xl border border-espresso/10 text-xs text-espresso/85"></div>
+                <div>
+                    <label class="block text-xs font-bold text-espresso mb-1">Catatan Pribadi (Opsional)</label>
+                    <textarea id="favNotesInput" rows="2" placeholder="Contoh: Pakai biji Aceh Gayo, air 92°C, pas banget manisnya..." class="w-full p-2.5 rounded-xl bg-white border border-espresso/15 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-caramel"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('saveBrewModal')" class="px-4 py-2 rounded-xl bg-crema text-espresso text-xs font-semibold">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-caramel hover:bg-caramelDark text-white text-xs font-bold shadow-xs">Simpan Sekarang</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 6. Auth Modal (Login / Register) -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-latte rounded-2xl max-w-md w-full p-6 shadow-2xl border border-espresso/15 fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">   
+                <div class="w-8 h-8 rounded-lg bg-espresso text-crema flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 8h1a4 4 0 1 1 0 8h-1"
+                            stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"
+                            stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M6 2v2M10 2v2M14 2v2"
+                            stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                    <h3 class="font-serif text-xl font-bold text-espresso">Akun Brewpedia</h3>
+                </div>
+                <button onclick="closeModal('authModal')" class="w-8 h-8 rounded-full bg-crema flex items-center justify-center text-espresso hover:bg-espresso/10">✕</button>
+            </div>
+
+            <div id="authContextAlert" class="hidden mb-4 p-3 rounded-xl bg-caramel/15 border border-caramel/30 text-xs text-espresso font-medium">
+                🔒 Masuk atau daftar akun dulu yuk agar racikan favoritmu tersimpan aman di database dan bisa dibuka kembali kapan saja!
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 bg-crema p-1 rounded-xl mb-4">
+                <button type="button" id="authTabLogin" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-espresso text-crema text-xs font-bold transition">Masuk</button>
+                <button type="button" id="authTabRegister" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-espresso/70 hover:text-espresso text-xs font-bold transition">Daftar Akun</button>
+            </div>
+
+            <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+                <div id="authNameField" class="hidden">
+                    <label class="block text-xs font-bold text-espresso mb-1">Nama Panggilan</label>
+                    <input type="text" id="authNameInput" placeholder="Contoh: Raka" class="w-full p-2.5 rounded-xl bg-white border border-espresso/15 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-caramel">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-espresso mb-1">Email</label>
+                    <input type="email" id="authEmailInput" required placeholder="nama@email.com" class="w-full p-2.5 rounded-xl bg-white border border-espresso/15 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-caramel">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-espresso mb-1">Password</label>
+                    <input type="password" id="authPasswordInput" required placeholder="Minimal 6 karakter" class="w-full p-2.5 rounded-xl bg-white border border-espresso/15 text-xs text-espresso focus:outline-none focus:ring-2 focus:ring-caramel">
+                </div>
+                <button type="submit" id="authSubmitBtn" class="w-full py-2.5 px-4 rounded-xl bg-espresso hover:bg-roast text-crema text-xs font-bold transition shadow-sm mt-2">
+                    Masuk ke Brewpedia
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-espresso text-crema px-4 py-3 rounded-xl shadow-xl border border-caramel/40 text-xs font-semibold flex items-center gap-2 fade-in">
+        <span id="toastIcon">✅</span>
+        <span id="toastMessage">Berhasil!</span>
+    </div>
+
+    <script src="app.js" defer></script>
+</body>
+</html>
