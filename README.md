@@ -129,3 +129,9 @@ akun dan penyimpanan racikan favorit.
 
 Belum ditentukan. Hubungi pemilik repository untuk informasi penggunaan
 dan distribusi kode.
+
+## Live Demo
+
+Coba aplikasi Brewpedia secara langsung melalui tautan berikut:
+
+**(https://brewpedia-nabil.up.railway.app/)**
